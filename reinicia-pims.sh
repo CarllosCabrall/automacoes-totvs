@@ -160,10 +160,9 @@ if [ "$SOMENTE_DESCOBRIR" -eq 1 ]; then
 fi
 
 dizer ""
-printf 'Para reiniciar agora, digite REINICIAR (qualquer outra coisa cancela): '
-IFS= read -r confirmacao || confirmacao=""
-[ "$(aparar "$confirmacao")" = "REINICIAR" ] || { dizer "Cancelado. Nada foi executado."; exit 1; }
-registrar "Confirmação digitada pelo usuário."
+printf 'Pressione ENTER para reiniciar (Ctrl+C cancela): '
+IFS= read -r confirmacao || { dizer "Cancelado. Nada foi executado."; exit 1; }
+registrar "Confirmação por ENTER do usuário."
 
 dizer ""
 dizer "Parando: bash \"$INIT_SCRIPT\" stop"
