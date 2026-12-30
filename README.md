@@ -26,7 +26,11 @@ bash automacoesagro/reinicia-pims.sh
 - **Certificado PIMS:** script único e fácil, interativo — ele pergunta
   o que precisa na tela.
 - **Reinicia PIMS:** pergunta única no início, com o diretório padrão
-  `/volume/TOTVSAgro/totvs_agro_multicultivo`.
+  `/volume/TOTVSAgro/totvs_agro_multicultivo`. Ele localiza o
+  `wildfly-init-standalone.sh` a partir desse diretório, mostra o caminho,
+  pede confirmação digitada, para com `stop`, espera o processo sumir sem
+  kill forçado, sobe com `start` e confirma no ar. Para só conferir sem
+  reiniciar: `bash automacoesagro/reinicia-pims.sh --somente-descobrir`.
 
 ## Proteções
 
