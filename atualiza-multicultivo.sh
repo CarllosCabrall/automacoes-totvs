@@ -7,7 +7,8 @@
 # original foram mantidas; ver OTIMIZACAO-multicultivo.md.
 #
 # Princípios (arquitetura do Agente 2):
-#   - Dry-run (simulação) é o padrão: sem --executar, nada é alterado.
+#   - Com o link, atualiza de verdade direto (2 confirmações digitadas).
+#     --dry-run é opção escondida de simulação, fora do caminho principal.
 #   - Baixa, valida e descompacta o instalador ANTES de parar o serviço.
 #   - Nunca apaga diretórios da aplicação: data/log/tmp são MOVIDOS para
 #     backup com timestamp + manifesto (rollback = mover de volta).
@@ -22,7 +23,7 @@
 set -u
 set -o pipefail
 
-VERSAO_EXECUTAVEL="1.1.0"
+VERSAO_EXECUTAVEL="1.2.0"
 
 # ---------------------------------------------------------------------------
 # Padrões de produção (vindos do PDF; sempre confirmados na tela)
@@ -31,7 +32,7 @@ APP_PADRAO="/volume/TOTVSAgro/totvs_agro_multicultivo"
 BASE_PADRAO="/volume/att"
 INSTANCIA_PADRAO="standalone"
 
-MODO="simulacao"          # simulacao | executar
+MODO="executar"           # executar (padrão) | simulacao (--dry-run escondido)
 RETOMAR_ID=""
 MODO_TESTE=0
 
@@ -220,14 +221,11 @@ Versão otimizada: link como argumento, padrões automáticos e só
 2 confirmações digitadas no caminho feliz.
 
 Uso rápido:
-  ./atualiza-multicultivo.sh <link>              Simulação (dry-run): pré-voo
-                                                 somente leitura e plano.
-                                                 NADA é alterado.
-  ./atualiza-multicultivo.sh --executar <link>   Modo real (ainda exige as
-                                                 2 confirmações digitadas).
-  ./atualiza-multicultivo.sh --url <link>        Idem ao link posicional.
-  ./atualiza-multicultivo.sh                     Sem link: pergunta só o link.
-  ./atualiza-multicultivo.sh --retomar <id> [--executar] [<link>]
+  bash atualiza-multicultivo.sh "<link>"         Atualiza de verdade direto
+                                                 (ainda exige as 2
+                                                 confirmações digitadas).
+  bash atualiza-multicultivo.sh                  Sem link: pergunta só o link.
+  bash atualiza-multicultivo.sh --retomar <id> [<link>]
                                                  Retoma execução interrompida
                                                  (link só é preciso se ainda
                                                  falta baixar o instalador).
@@ -241,8 +239,6 @@ Opções (todas opcionais, nenhuma vira pergunta):
   --app <caminho>         Diretório da aplicação
                           (padrão: /volume/TOTVSAgro/totvs_agro_multicultivo).
   --instancia <nome>      Nome da instância (padrão: standalone).
-  --dry-run               Simulação explícita (é o padrão sem --executar).
-  --executar              Modo real.
   Formas --opcao=valor também são aceitas.
 
 Sem perguntas no caminho feliz: diretório e instância usam os padrões
@@ -274,7 +270,7 @@ na lista de processos enquanto o executável roda. Se o link tiver token
 sensível, rode sem o link e cole-o na pergunta (ele não é gravado no log).
 
 Códigos de saída:
-  0   simulação concluída ou atualização concluída e validada
+  0   atualização concluída e validada
   2   erro de uso
   3   pré-voo reprovou (nada alterado)
   4   cancelado pelo operador
@@ -515,7 +511,7 @@ encerrar() { # codigo desfecho fase_final detalhe
     printf ' Diretório da execução: %s\n' "$RUN_DIR"
     printf ' Log: %s\n' "$LOG_ARQUIVO"
     [ -n "$BACKUP_DIR" ] && printf ' Backup de data/log/tmp: %s\n' "$BACKUP_DIR"
-    printf ' Para retomar (quando aplicável): %s --retomar %s --executar\n' "$0" "$RUN_ID"
+    printf ' Para retomar (quando aplicável): %s --retomar %s\n' "$0" "$RUN_ID"
   fi
   printf '============================================================\n'
   registrar "$FASE" "Desfecho: $desfecho (código $codigo). $detalhe"
@@ -551,7 +547,7 @@ ao_interromper() {
   printf '\n*** INTERROMPIDO pelo operador/sinal. ***\n'
   printf 'Estado do serviço agora: %s\n' "$(estado_servico_texto)"
   if [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR" ]; then
-    printf 'Estado gravado em %s para retomada com --retomar %s --executar\n' \
+    printf 'Estado gravado em %s para retomada com --retomar %s\n' \
       "$ESTADO_ARQUIVO" "$RUN_ID"
     # Interrupção dentro do instalador preserva a fase: a retomada tem que
     # abrir o menu de contingência, nunca reabrir o instalador direto.
@@ -560,7 +556,7 @@ ao_interromper() {
     fi
     registrar "INTERROMPIDO" "Interrupção por sinal na fase $FASE; última fase concluída: ${ULTIMA_OK:-nenhuma}"
     estado_gravar
-    resultado_gravar "INTERROMPIDO" "130" "Interrompido por sinal; retome com --retomar $RUN_ID --executar"
+    resultado_gravar "INTERROMPIDO" "130" "Interrompido por sinal; retome com --retomar $RUN_ID"
   fi
   exit 130
 }
@@ -616,7 +612,7 @@ abertura() {
     printf ' Modo: EXECUTAR (ainda exige confirmações digitadas)\n'
   else
     printf ' Modo: SIMULAÇÃO (dry-run) — nada será alterado\n'
-    printf '        Para executar de verdade: --executar <link-do-instalador>\n'
+    printf '        Para atualizar de verdade: bash %s "<link-do-instalador>"\n' "$0"
   fi
   if [ "$MODO_TESTE" -eq 1 ]; then
     printf ' *** MODO TESTE — ambiente simulado, nenhum servidor real ***\n'
@@ -1587,7 +1583,7 @@ executar_instalador() {
     if ! ler_resposta "  Leia o cartão acima. Pressione ENTER para abrir o instalador (Ctrl+C cancela): " pausa; then
       printf '\n*** ATENÇÃO: serviço PARADO e backup de data/log/tmp já movido. ***\n'
       encerrar 4 "CANCELADO PELO OPERADOR" "CANCELADO_APOS_PARADA" \
-        "Instalador não aberto (EOF na pausa do cartão de respostas). Serviço permanece PARADO; retome com --retomar $RUN_ID --executar ou restaure manualmente pelo manifesto $BACKUP_DIR/manifesto.txt."
+        "Instalador não aberto (EOF na pausa do cartão de respostas). Serviço permanece PARADO; retome com --retomar $RUN_ID ou restaure manualmente pelo manifesto $BACKUP_DIR/manifesto.txt."
     fi
     registrar "$FASE" "Cartão de respostas exibido e ENTER pressionado para abrir o instalador"
     titulo 8 "Instalador oficial em execução (manual)"
@@ -1846,7 +1842,7 @@ fluxo_novo() {
   if [ "$MODO" != "executar" ]; then
     titulo 11 "Simulação concluída"
     printf ' SIMULAÇÃO CONCLUÍDA: nada foi criado, baixado, parado ou movido.\n'
-    printf ' Para executar de verdade: %s --executar <link-do-instalador>\n' "$0"
+    printf ' Para atualizar de verdade: bash %s "<link-do-instalador>"\n' "$0"
     exit 0
   fi
   printf '\n  Para autorizar a PREPARAÇÃO (download e validação, serviço no ar),\n'
@@ -1941,7 +1937,7 @@ fluxo_retomar() {
   resumo_e_plano
   if [ "$MODO" != "executar" ]; then
     printf '\n SIMULAÇÃO DE RETOMADA: nada foi alterado.\n'
-    printf ' Para retomar de verdade: %s --retomar %s --executar\n' "$0" "$RUN_ID"
+    printf ' Para retomar de verdade: bash %s --retomar %s\n' "$0" "$RUN_ID"
     printf ' As travas da fase em que parou serão repetidas.\n'
     exit 0
   fi

@@ -16,11 +16,11 @@ Isso baixa `atualiza-multicultivo.sh`, `atualiza-certificado.sh` e
 
 ## Uso
 
-**Multicultivo** — primeiro confira sem alterar nada (dry-run), depois execute:
+**Multicultivo** — um comando só, atualiza de verdade direto (ele pede
+2 confirmações digitadas de segurança na tela):
 
 ```bash
-bash atualiza-multicultivo.sh <link-do-instalador>
-bash atualiza-multicultivo.sh --executar <link-do-instalador>
+bash atualiza-multicultivo.sh "<link-do-instalador>"
 ```
 
 O link do instalador é o da atualização da vez, informado por você na hora
