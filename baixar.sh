@@ -46,6 +46,7 @@ if [ "${#falhas[@]}" -gt 0 ]; then
   exit 1
 fi
 
+chmod +x baixar.sh 2>/dev/null || true
 echo ""
 echo "Pronto! Scripts na pasta atual: $(pwd)"
 echo "  Multicultivo (conferir sem alterar): bash atualiza-multicultivo.sh <link-do-instalador>"
